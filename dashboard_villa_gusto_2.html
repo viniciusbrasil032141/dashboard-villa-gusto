@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Villa Gusto — Controle de Produção</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#f1f5f9;min-height:100vh;}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;}
+input[type=number]{-moz-appearance:textfield;}
+.header{background:linear-gradient(135deg,#1e293b 0%,#334155 100%);padding:20px 24px;box-shadow:0 4px 20px #0003;}
+.header-inner{max-width:1200px;margin:0 auto;}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:4px;}
+.brand-title{color:#f1f5f9;font-weight:900;font-size:20px;}
+.brand-sub{color:#94a3b8;font-size:12px;}
+.nav-tabs{display:flex;gap:4px;margin-top:16px;flex-wrap:wrap;}
+.nav-tab{display:flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px 8px 0 0;border:none;cursor:pointer;background:transparent;color:#94a3b8;font-weight:600;font-size:13px;transition:all .15s;font-family:inherit;}
+.nav-tab.active{background:#fff;color:#1e293b;font-weight:800;}
+.content{max-width:1200px;margin:0 auto;padding:24px 16px;}
+.view{display:none;flex-direction:column;gap:20px;}
+.view.active{display:flex;}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;}
+.stat-card{background:#fff;border-radius:14px;padding:16px 20px;box-shadow:0 1px 4px #0001;display:flex;flex-direction:column;gap:4px;}
+.stat-label{font-size:11px;font-weight:700;color:#94a3b8;letter-spacing:1px;text-transform:uppercase;}
+.stat-value{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;}
+.cat-tabs{display:flex;gap:8px;flex-wrap:wrap;}
+.cat-tab{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;border:2px solid #e2e8f0;background:#fff;color:#64748b;font-weight:600;font-size:12px;cursor:pointer;transition:all .15s;font-family:inherit;}
+.search-wrap{position:relative;}
+.search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:14px;color:#94a3b8;}
+.search-input{width:100%;padding:10px 10px 10px 36px;border-radius:10px;border:2px solid #e2e8f0;font-size:14px;outline:none;background:#f8fafc;color:#1e293b;font-family:inherit;}
+.table-wrap{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 4px #0001;border:1px solid #e2e8f0;}
+.tbl-head{display:grid;padding:10px 16px;font-size:11px;font-weight:800;color:#64748b;letter-spacing:.5px;text-transform:uppercase;gap:8px;border-bottom-width:2px;border-bottom-style:solid;}
+.tbl-row{display:grid;padding:7px 16px;gap:8px;align-items:center;border-bottom:1px solid #f1f5f9;}
+.daily-grid{grid-template-columns:1fr 105px 105px 80px 70px;}
+.num-input{width:100%;text-align:center;padding:6px 8px;border-radius:8px;border:2px solid #e2e8f0;font-size:13px;font-weight:700;outline:none;background:#f8fafc;color:#1e293b;transition:border .15s;font-family:inherit;}
+.num-input.filled{background:#fff;}
+.num-input:focus{border-color:#6366f1!important;background:#fff;}
+.cell-c{text-align:center;font-size:13px;font-weight:700;}
+.waste-badge{display:inline-block;border-radius:20px;padding:1px 8px;font-size:11px;font-weight:700;min-width:52px;text-align:center;}
+.save-ok{background:#dcfce7;color:#16a34a;border:1px solid #bbf7d0;border-radius:20px;padding:3px 12px;font-size:12px;font-weight:700;display:none;}
+.save-ok.show{display:inline-block;}
+.date-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.date-input{border:2px solid #e2e8f0;border-radius:8px;padding:6px 10px;font-size:14px;font-weight:600;color:#1e293b;background:#fff;outline:none;cursor:pointer;font-family:inherit;}
+.sel{border:2px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:14px;font-weight:700;color:#1e293b;background:#fff;outline:none;cursor:pointer;font-family:inherit;}
+.badge-pill{display:inline-flex;align-items:center;border-radius:20px;padding:3px 12px;font-size:11px;font-weight:700;}
+.cons-head{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1fr;padding:10px 20px;font-size:11px;font-weight:800;color:#94a3b8;letter-spacing:.5px;text-transform:uppercase;gap:8px;border-bottom:1px solid #f1f5f9;}
+.cons-row{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1fr;padding:11px 20px;gap:8px;align-items:center;border-bottom:1px solid #f1f5f9;}
+.cons-tot{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1fr;padding:14px 20px;gap:8px;align-items:center;background:#1e293b;border-top:2px solid #334155;}
+.tbl-title{padding:14px 20px;display:flex;align-items:center;gap:8px;border-bottom-width:2px;border-bottom-style:solid;flex-wrap:wrap;}
+.hist-day{background:#fff;border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;margin-bottom:8px;}
+.hist-head{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;}
+.hist-head:hover{background:#f8fafc;}
+.hist-detail{display:none;}
+.hist-detail.open{display:block;}
+.hist-row{display:grid;grid-template-columns:1fr 80px 80px 80px 70px;padding:8px 16px;border-bottom:1px solid #f8fafc;font-size:12px;gap:8px;align-items:center;}
+.empty{text-align:center;padding:48px;color:#94a3b8;font-size:15px;}
+.hint{font-size:11px;color:#94a3b8;text-align:center;}
+.top-row{padding:10px 20px;border-bottom:1px solid #f1f5f9;display:grid;grid-template-columns:28px 1fr 80px 80px 90px;gap:10px;align-items:center;}
+.bar-wrap{margin-top:4px;height:4px;border-radius:4px;background:#f1f5f9;overflow:hidden;}
+.bar{height:100%;border-radius:4px;background:#f97316;}
+/* Modal */
+.overlay{position:fixed;inset:0;background:#0008;z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;}
+.modal{background:#fff;border-radius:20px;padding:28px;max-width:620px;width:100%;box-shadow:0 20px 60px #0004;max-height:92vh;overflow-y:auto;}
+.modal h2{font-size:18px;font-weight:800;color:#1e293b;margin-bottom:6px;}
+.modal-sub{font-size:13px;color:#64748b;margin-bottom:20px;}
+.drop-zone{border:2px dashed #cbd5e1;border-radius:12px;padding:28px;text-align:center;cursor:pointer;transition:all .2s;background:#f8fafc;}
+.drop-zone:hover,.drop-zone.drag{border-color:#6366f1;background:#eef2ff;}
+.msel{border:2px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:14px;font-weight:600;color:#1e293b;background:#fff;outline:none;width:100%;font-family:inherit;margin-bottom:10px;}
+.btn{padding:10px 20px;border-radius:10px;border:none;cursor:pointer;font-size:14px;font-weight:700;font-family:inherit;transition:all .15s;display:inline-flex;align-items:center;gap:6px;}
+.btn-indigo{background:#6366f1;color:#fff;} .btn-indigo:hover{background:#4f46e5;} .btn-indigo:disabled{background:#a5b4fc;cursor:not-allowed;}
+.btn-green{background:#16a34a;color:#fff;} .btn-green:hover{background:#15803d;}
+.btn-gray{background:#f1f5f9;color:#475569;} .btn-gray:hover{background:#e2e8f0;}
+.btn-sm{padding:6px 14px;border-radius:8px;font-size:12px;}
+/* AI result table */
+.ai-tbl{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px;}
+.ai-tbl th{background:#f0fdf4;color:#16a34a;font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:8px 10px;border-bottom:2px solid #bbf7d0;text-align:left;}
+.ai-tbl td{padding:8px 10px;border-bottom:1px solid #f1f5f9;color:#1e293b;}
+.ai-tbl input{width:80px;text-align:center;padding:5px 6px;border-radius:7px;border:2px solid #e2e8f0;font-size:13px;font-weight:700;outline:none;font-family:inherit;background:#f8fafc;}
+.ai-tbl input:focus{border-color:#6366f1;background:#fff;}
+.ai-tbl tr:hover td{background:#f8fafc;}
+/* Progress */
+.prog-wrap{display:none;margin-top:12px;}
+.prog-wrap.show{display:block;}
+.prog-bar{height:6px;border-radius:6px;background:#e2e8f0;overflow:hidden;margin-top:6px;}
+.prog-fill{height:100%;background:linear-gradient(90deg,#6366f1,#a855f7);border-radius:6px;animation:prog 1.5s infinite;}
+@keyframes prog{0%{width:10%;margin-left:0}50%{width:60%;margin-left:20%}100%{width:10%;margin-left:80%}}
+/* Cost zone */
+.cost-zone{border:2px dashed #cbd5e1;border-radius:12px;padding:24px;text-align:center;cursor:pointer;background:#f8fafc;transition:all .2s;}
+.cost-zone:hover{border-color:#f97316;background:#fff7ed;}
+.print-btn{display:flex;align-items:center;gap:6px;padding:8px 16px;border-radius:10px;border:2px solid #e2e8f0;background:#fff;color:#475569;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;}
+.print-btn:hover{border-color:#334155;color:#1e293b;}
+.filter-btn{padding:6px 14px;border-radius:8px;border:2px solid #e2e8f0;background:#fff;color:#64748b;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .15s;}
+.filter-btn.active{border-color:#f97316;background:#fff7ed;color:#ea580c;}
+@media print{
+  .header,.nav-tabs,.cat-tabs,.search-wrap,.date-row,.hint,.print-btn,.save-ok,.btn,.tbl-title .filter-btn{display:none!important;}
+  body{background:#fff;}.content{padding:0;}.view.active{gap:12px;}
+  .table-wrap{box-shadow:none;border:1px solid #ccc;}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="brand">
+      <span style="font-size:28px">🍽️</span>
+      <div><div class="brand-title">Villa Gusto</div><div class="brand-sub">Controle de Produção &amp; Desperdício</div></div>
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="showView('daily')">📋 Controle Diário</button>
+      <button class="nav-tab" onclick="showView('monthly')">📊 Consolidado Mensal</button>
+      <button class="nav-tab" onclick="showView('history')">📅 Histórico</button>
+      <button class="nav-tab" onclick="showView('settings')">⚙️ Configurações</button>
+    </div>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- DAILY -->
+  <div id="view-daily" class="view active">
+    <div class="date-row">
+      <span style="font-size:13px;font-weight:600;color:#64748b">📅 Data:</span>
+      <input type="date" id="daily-date" class="date-input" onchange="onDateChange()"/>
+      <span id="save-ok" class="save-ok">✓ Salvo</span>
+      <button class="btn btn-indigo" onclick="openAI()" style="font-size:13px;padding:8px 16px;">📸 Lançar por Foto (IA)</button>
+      <button class="print-btn" onclick="window.print()">🖨️ Imprimir</button>
+    </div>
+    <div class="stats-grid" id="daily-stats"></div>
+    <div class="cat-tabs" id="cat-tabs"></div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" class="search-input" id="search-input" placeholder="Buscar insumo..." oninput="renderTable()"/>
+    </div>
+    <div class="table-wrap" id="items-table"></div>
+    <div class="hint">💾 Salvo automaticamente · Preços carregados do estoque atual</div>
+  </div>
+
+  <!-- MONTHLY -->
+  <div id="view-monthly" class="view">
+    <div class="date-row">
+      <select id="month-sel" class="sel" onchange="renderMonthly()"></select>
+      <select id="year-sel" class="sel" onchange="renderMonthly()"></select>
+      <span id="days-badge" class="badge-pill"></span>
+      <button class="print-btn" onclick="window.print()">🖨️ Imprimir</button>
+    </div>
+    <div class="stats-grid" id="monthly-stats"></div>
+    <div class="table-wrap" id="monthly-table"></div>
+    <div class="table-wrap" id="top-waste-table" style="margin-top:0"></div>
+  </div>
+
+  <!-- HISTORY -->
+  <div id="view-history" class="view">
+    <div id="history-content"></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="view-settings" class="view">
+    <div style="background:#fff;border-radius:14px;padding:24px;border:1px solid #e2e8f0;">
+      <h2 style="font-size:16px;font-weight:800;color:#1e293b;margin-bottom:6px">📊 Atualizar Base de Custos</h2>
+      <p style="font-size:13px;color:#64748b;margin-bottom:4px">Suba o arquivo <strong>ESTOQUE_VILLA_GUSTO.xlsx</strong> (ou qualquer versão atualizada). O dashboard lê automaticamente o <strong>VALOR UNITÁRIO</strong> de todas as abas.</p>
+      <p style="font-size:12px;color:#94a3b8;margin-bottom:18px">Também aceita .csv simples com colunas: Produto | Valor Unitário</p>
+      <div class="cost-zone" onclick="document.getElementById('cost-file').click()">
+        <div style="font-size:32px;margin-bottom:8px">📂</div>
+        <div style="font-weight:700;color:#475569;font-size:14px">Clique para selecionar a planilha de estoque</div>
+        <div style="font-size:12px;color:#94a3b8;margin-top:4px">.xlsx · .xls · .csv</div>
+      </div>
+      <input type="file" id="cost-file" accept=".xlsx,.xls,.csv" style="display:none" onchange="loadCostFile(event)"/>
+      <div id="cost-status" style="margin-top:14px;display:none"></div>
+      <div style="margin-top:24px;padding-top:20px;border-top:1px solid #f1f5f9;">
+        <h3 style="font-size:14px;font-weight:800;color:#1e293b;margin-bottom:6px">📋 Preços em Uso</h3>
+        <div style="font-size:12px;color:#64748b;margin-bottom:10px" id="prices-meta"></div>
+        <div id="prices-list" style="max-height:440px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:10px;"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- AI MODAL -->
+<div class="overlay" id="ai-modal" style="display:none" onclick="if(event.target===this)closeAI()">
+  <div class="modal">
+    <h2>📸 Lançamento por Foto (IA)</h2>
+    <div class="modal-sub">Suba uma foto da ficha de produção. A IA identifica os insumos e preenche os campos — você revisa e edita antes de confirmar.</div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+      <div>
+        <label style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:6px">Área de Produção</label>
+        <select id="ai-cat" class="msel" style="margin-bottom:0"></select>
+      </div>
+      <div>
+        <label style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:6px">Data do Lançamento</label>
+        <input type="date" id="ai-date" style="border:2px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:14px;font-weight:600;color:#1e293b;background:#fff;outline:none;width:100%;font-family:inherit;"/>
+      </div>
+    </div>
+
+    <div class="drop-zone" id="ai-drop"
+      onclick="document.getElementById('ai-file').click()"
+      ondragover="event.preventDefault();this.classList.add('drag')"
+      ondragleave="this.classList.remove('drag')"
+      ondrop="handleDrop(event)">
+      <div style="font-size:36px">📷</div>
+      <div style="font-weight:700;color:#475569;margin-top:8px">Clique ou arraste a foto aqui</div>
+      <div style="font-size:12px;color:#94a3b8;margin-top:4px">JPG · PNG · HEIC</div>
+      <img id="ai-preview" style="display:none;margin-top:12px;max-width:100%;max-height:160px;border-radius:8px;object-fit:contain"/>
+    </div>
+    <input type="file" id="ai-file" accept="image/*" capture="environment" style="display:none" onchange="previewAI(event)"/>
+
+    <div class="prog-wrap" id="ai-prog">
+      <div style="font-size:13px;font-weight:600;color:#6366f1">🤖 Analisando imagem com IA...</div>
+      <div class="prog-bar"><div class="prog-fill"></div></div>
+    </div>
+
+    <!-- AI result: editable table -->
+    <div id="ai-result-area"></div>
+
+    <div style="display:flex;gap:10px;margin-top:18px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="btn btn-gray" onclick="closeAI()">Cancelar</button>
+      <button class="btn btn-indigo" id="ai-analyze-btn" onclick="analyzeImage()" disabled>🤖 Analisar com IA</button>
+      <button class="btn btn-green" id="ai-confirm-btn" onclick="confirmAI()" style="display:none">✅ Confirmar e Lançar</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+// ── CATEGORIAS ────────────────────────────────────────────────────────────────
+const CATEGORIES = {
+  "COCÇÃO":["Bife do vazio","Carne seca traseiro (Coringa)","Costelinha Suína Congelada","Filé de tilápia","Linguiça Calabresa","Lingüiça Paio","Lombo suino congelado","Peito Bovino","Peito de frango s/osso e s/pele","Sobrecoxa s/osso","Pele Para Torresmo","Orelha Salgada","Arroz Branco Camil Tipo 1","Arroz Integral","Feijão Carioca","Feijão Preto","Feijão Fradinho","Feijão Branco","Macarrão Fettuccine","Macarrão Fusilli","Macarrão Penne","Macarrão Linguine","Lentilha","Grão de bico","Batata palito 7mm","Mandioca congelada","Farinha de Mandioca Crua","Farinha de Rosca","Farinha Panko","Farinha de Trigo","Azeite de Oliva Extra Virgem","Óleo de soja","Óleo de algodão","Sal Refinado","Sal Grosso","Pimenta do Reino em grãos","Colorau","Orégano","Chimichurri","Tempero Sazon","Páprica defumada","Páprica picante","Creme de leite","Leite integral","Manteiga","Margarina","Vinho Branco","Vinho Tinto","Vinagre balsâmico","Vinagre de Vinho branco","Molho Shoyu","Catchup","Molho de Pimenta","Palmito em conserva","Alcaparras em conserva","Champignon fatiado","Tomate seco","Azeitona preta s/caroço","Azeitona verde s/caroço","Amido de Milho","Fubá mimoso","Coco Ralado em Flocos","Leite de Coco","Leite Condensado","Queijo Mussarela","Queijo Parmesão","Queijo Minas Frescal","Queijo Gorgonzola","Queijo Ricota","Queijo Prato","Requeijão","Peito de peru cozido e defumado","Presunto cozido","Ovo branco","Ovo pasteurizado","Ovo de codorna"],
+  "AÇOUGUE":["Baby beef","Bacon","Bife do vazio","Blend para hamburguer","Carne moída congelada","Carne seca desfiada","Carne seca traseiro (Coringa)","Costelinha Suína Congelada","Costelinha Suína Salgada","Coração de alcatra","Coxão mole","Cupim","Contra filé","Fraldinha","Filé de tilápia","File mignon suíno congelado","Lagarto","Linguiça Calabresa","Lingüiça Paio","Lingüiça Toscana","Lombo Suíno Salgado Feijoada","Lombo suíno congelado","Maminha","Orelha Salgada","Pé Salgado","Pele Para Torresmo","Peito Bovino","Peito de frango s/osso e s/pele","Pernil suíno s/osso","Rabo Suíno Feijoada","Sobrecoxa s/osso","Camarão 7 barba","Frango à passarinho","Filé de panga"],
+  "HORTIFRUTI":["Abóbora japonesa","Abóbora moranga","Abóbora pescoço","Abobrinha Italiana","Alho poró","Alho s/casca","Batata bolinha","Batata doce","Batata monalisa","Berinjela","Beterraba","Cebola","Cebola Roxa","Cenoura","Chuchu","Cogumelo Paris","Cogumelo Shimeji","Cogumelo Shitake","Ervilha em grãos","Ervilha torta","Gengibre","Inhame","Mandioquinha","Milho em grãos","Nabo","Pepino","Pepino japonês","Pimenta dedo de moça","Pimentão amarelo","Pimentão verde","Pimentão vermelho","Quiabo","Agrião","Alface Americana","Alface crespa","Brócolis Ninja","Brócolis Ramoso","Cebolinha","Coentro","Couve flor","Couve Manteiga","Espinafre","Hortelã","Louro","Manjericão","Manjericão Roxo","Repolho branco","Repolho roxo","Rúcula","Salsa","Tomilho","Abacate","Abacaxi","Banana da Terra","Banana Nanica","Caqui Fuyu","Frutas vermelhas","Laranja pera","Limão Siciliano","Limão Thaiti","Maçã","Maçã verde","Mamão formosa","Manga Tommy","Maracujá","Melancia","Melão amarelo","Morango","Ponkan","Uva preta s/semente","Uva s/semente"],
+  "PRÉ PREPARO":["Abóbora japonesa","Abóbora moranga","Abóbora pescoço","Abobrinha Italiana","Alho poró","Alho s/casca","Batata bolinha","Batata doce","Batata monalisa","Berinjela","Beterraba","Cebola","Cebola Roxa","Cenoura","Chuchu","Cogumelo Paris","Cogumelo Shimeji","Cogumelo Shitake","Ervilha em grãos","Ervilha torta","Gengibre","Inhame","Mandioquinha","Milho em grãos","Nabo","Pepino","Pepino japonês","Pimenta dedo de moça","Pimentão amarelo","Pimentão verde","Pimentão vermelho","Quiabo","Agrião","Alface Americana","Alface crespa","Brócolis Ninja","Brócolis Ramoso","Cebolinha","Coentro","Couve flor","Couve Manteiga","Espinafre","Hortelã","Louro","Manjericão","Manjericão Roxo","Repolho branco","Repolho roxo","Rúcula","Salsa","Tomilho","Abacate","Abacaxi","Banana da Terra","Banana Nanica","Caqui Fuyu","Frutas vermelhas","Laranja pera","Limão Siciliano","Limão Thaiti","Maçã","Maçã verde","Mamão formosa","Manga Tommy","Maracujá","Melancia","Melão amarelo","Morango","Ponkan","Uva preta s/semente","Uva s/semente"],
+  "COFFEE BREAK":["Croissant 4 queijos","Croissant 120gr","Croissant chocolate","Dadinho de Tapioca","Mini Bolinha de queijo","Mini Brioche","Mini Churros","Mini Coxinha de frango","Mini Croissant 4 queijos","Mini Croissant frango","Mini Croissant presunto/queijo","Mini Croissant chocolate","Mini Ciabatta","Mini Kibe","Mini Lua de Mel","Mini Pão Australiano","Mini Pão Beterraba","Mini Pão Cenoura","Mini Pão Milho","Pão de queijo coquetel","Pão de queijo formaggio","Pão de queijo tradicional","Pão francês congelado","Pastel de Ricota","Trancinha de calabresa","Trouxinha de frango","Café em grão","Café em pó","Leite integral","Leite de aveia","Leite sem lactose","Chocolate em pó","Suco em pó abacaxi","Suco em pó laranja","Suco em pó limão","Suco em pó maracujá","Suco em pó uva","Açúcar Refinado","Açúcar mascavo","Iogurte Natural","Granola tradicional","Pão de forma integral","Pão para hamburguer"],
+  "CONFEITARIA":["Bolo de Banana","Bolo de Cenoura","Bolo de Coco","Bolo de Chocolate","Bolo de Fubá","Bolo de Laranja","Bolo de Limão","Brownie","Torta Mousse","Farinha de Trigo","Farinha de Trigo Premium","Fermento Biológico","Fermento Químico","Manteiga","Margarina","Ovos","Leite integral","Creme de leite","Leite Condensado","Chocolate em pó","Cacau em pó","Nutella","Doce de leite","Goiabada cremosa","Essência de baunilha","Coco Ralado em Flocos","Uva passa preta","Uva passa branca","Nozes Picada","Castanha de cajú","Amêndoas laminadas","Aveia em flocos","Quinoa","Tapioca granulada"]
+};
+const CAT_ICONS={"COCÇÃO":"🍳","AÇOUGUE":"🥩","HORTIFRUTI":"🥦","PRÉ PREPARO":"🔪","COFFEE BREAK":"☕","CONFEITARIA":"🎂"};
+const CAT_COLORS={"COCÇÃO":{bg:"#fff7ed",border:"#f97316",accent:"#ea580c"},"AÇOUGUE":{bg:"#fef2f2",border:"#ef4444",accent:"#dc2626"},"HORTIFRUTI":{bg:"#f0fdf4",border:"#22c55e",accent:"#16a34a"},"PRÉ PREPARO":{bg:"#f0fdfa",border:"#14b8a6",accent:"#0d9488"},"COFFEE BREAK":{bg:"#fdf4ff",border:"#a855f7",accent:"#9333ea"},"CONFEITARIA":{bg:"#fff1f2",border:"#f43f5e",accent:"#e11d48"}};
+const MONTHS=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+
+// ── PREÇOS DO ESTOQUE (lidos diretamente da planilha ESTOQUE_VILLA_GUSTO.xlsx) ──
+const STOCK_PRICES={"Abóbora japonesa":3.7,"Abóbora pescoço":3.45,"Abobrinha Italiana":5.68,"Alho poró":9.9,"Alho s/casca":21.0,"Batata doce":3.5,"Batata monalisa":3.5,"Berinjela":5.9,"Beterraba":3.9,"Cebola":3.68,"Cebola Roxa":4.2,"Cenoura":25.0,"Cogumelo Shimeji":48.9,"Cogumelo Shitake":51.9,"Ervilha em grãos":15.88,"Gengibre":3.58,"Mandioquinha":11.25,"Milho em grãos":29.45,"Ovo branco":0.6,"Pepino japonês":5.9,"Pimenta dedo de moça":13.6,"Pimentão amarelo":16.9,"Pimentão verde":11.9,"Pimentão vermelho":16.9,"Agrião":14.9,"Alface Americana":10.9,"Alface crespa":10.9,"Brócolis Ninja":14.9,"Cebolinha":9.9,"Coentro":22.9,"Couve flor":14.9,"Couve Manteiga":14.8,"Espinafre":11.9,"Hortelã":18.9,"Louro":44.95,"Manjericão":59.9,"Manjericão Roxo":69.9,"Repolho branco":3.2,"Repolho roxo":4.2,"Rúcula":14.9,"Salsa":9.9,"Tomilho":69.9,"Abacate":6.89,"Abacaxi":6.64,"Banana Nanica":5.95,"Laranja pera":3.1,"Limão Siciliano":1.5,"Limão Thaiti":3.13,"Mamão formosa":6.25,"Manga Tommy":5.9,"Maracujá":8.8,"Melancia":3.01,"Melão amarelo":5.9,"Morango":39.9,"Ponkan":4.56,"Uva preta s/semente":18.9,"Uva s/semente":17.9,"Açúcar mascavo":9.29,"Açúcar Refinado":3.6,"Adoçante Sachê Zerocal":37.5,"Amido de Milho":8.24,"Aveia em flocos":10.22,"Coco Ralado em Flocos":55.0,"Couscous marroquino":19.36,"Creme de leite":12.9,"Damasco":54.74,"Doce de leite":8.98,"Farinha de Mandioca Crua":7.24,"Farinha de Rosca":6.8,"Farinha Panko":14.89,"Farinha de Trigo":4.5,"Feijão Branco":20.4,"Feijão Carioca":9.79,"Feijão Fradinho":8.81,"Feijão Preto":6.3,"Fubá mimoso":2.9,"Goiabada cremosa":14.99,"Granola tradicional":19.38,"Grão de bico":16.58,"Leite de Coco":24.57,"Leite Condensado":63.98,"Leite integral":5.9,"Lentilha":7.99,"Macarrão Fettuccine":6.51,"Macarrão Fusilli":5.75,"Macarrão Linguine":5.75,"Macarrão Penne":5.75,"Molho de Pimenta":8.88,"Molho Shoyu":10.2,"Nozes Picada":56.9,"Orégano":21.47,"Ovo pasteurizado":19.9,"Pão de forma integral":6.6,"Pão para hamburguer":1.71,"Páprica defumada":24.9,"Páprica picante":11.27,"Pimenta do Reino em grãos":18.99,"Quinoa":25.39,"Sal Grosso":2.47,"Sal Refinado":1.6,"Suco em pó abacaxi":8.99,"Suco em pó laranja":8.99,"Suco em pó limão":8.99,"Suco em pó maracujá":8.99,"Suco em pó uva":8.99,"Tapioca granulada":7.23,"Uva passa branca":27.15,"Uva passa preta":19.9,"Peito de peru cozido e defumado":45.36,"Presunto cozido":25.99,"Queijo Gorgonzola":59.9,"Queijo Minas Frescal":33.64,"Queijo Mussarela":26.99,"Queijo Parmesão":63.61,"Queijo Prato":43.44,"Queijo Ricota":12.14,"Baby beef":46.9,"Bacon":25.31,"Bife do vazio":36.5,"Blend para hamburguer":36.9,"Camarão 7 barba":75.9,"Carne seca desfiada":56.99,"Costelinha Suína Congelada":23.9,"Costelinha Suína Salgada":23.9,"Coração de alcatra":38.49,"Coxão mole":37.99,"Cupim":31.99,"Contra filé":37.5,"Fraldinha":23.5,"Frango à passarinho":9.44,"Filé de panga":26.9,"Filé de tilápia":43.0,"Lagarto":33.0,"Linguiça Calabresa":19.27,"Lingüiça Paio":21.99,"Lingüiça Toscana":16.08,"Lombo Suíno Salgado Feijoada":18.09,"Lombo suino congelado":25.9,"Maminha":29.8,"Orelha Salgada":9.5,"Pele Para Torresmo":20.73,"Peito Bovino":29.28,"Peito de frango s/osso e s/pele":15.5,"Rabo Suíno Feijoada":11.99,"Sobrecoxa s/osso":9.0,"Dadinho de Tapioca":12.0,"Mini Bolinha de queijo":25.0,"Mini Brioche":0.96,"Mini Churros":30.56,"Mini Coxinha de frango":34.65,"Mini Ciabatta":0.96,"Mini Kibe":36.25,"Mini Lua de Mel":1.05,"Mini Pão Australiano":0.96,"Mini Pão Beterraba":0.96,"Mini Pão Cenoura":0.96,"Mini Pão Milho":0.96,"Bolo de Banana":25.0,"Bolo de Cenoura":25.0,"Bolo de Coco":25.0,"Bolo de Chocolate":25.0,"Bolo de Fubá":25.0,"Bolo de Laranja":25.0,"Bolo de Limão":25.0,"Brownie":25.0,"Torta Mousse":25.0};
+
+// ── ESTADO ────────────────────────────────────────────────────────────────────
+let currentDate=new Date().toISOString().split('T')[0];
+let currentCat='COCÇÃO';
+let saveTimer=null;
+let aiImageBase64=null;
+let aiEditableItems=[];   // items editáveis no modal após IA
+let wasteMode='custo';
+let PRICES={...STOCK_PRICES};
+let pricesSource='Estoque Villa Gusto (padrão)';
+let pricesDate=null;
+
+function loadSavedPrices(){
+  try{const s=localStorage.getItem('vg_prices');if(s){const p=JSON.parse(s);PRICES={...STOCK_PRICES,...p.data};pricesSource=p.source||'Importado';pricesDate=p.date;}}catch{}
+}
+function persistPrices(data,source){
+  pricesDate=new Date().toLocaleString('pt-BR');pricesSource=source;
+  localStorage.setItem('vg_prices',JSON.stringify({data,source,date:pricesDate}));
+  PRICES={...STOCK_PRICES,...data};
+}
+function loadDay(d){try{const r=localStorage.getItem('vg_'+d);return r?JSON.parse(r):{}}catch{return{}}}
+function saveDay(d,data){try{localStorage.setItem('vg_'+d,JSON.stringify(data))}catch{}}
+function loadMonth(yr,mo){
+  const days=new Date(yr,mo+1,0).getDate(),res={};
+  for(let d=1;d<=days;d++){
+    const ds=`${yr}-${String(mo+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dd=loadDay(ds);if(Object.keys(dd).length)res[ds]=dd;
+  }
+  return res;
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+const fmt=n=>(n==null||isNaN(n))?'-':n.toFixed(2).replace('.',',');
+const fmtPct=n=>(n==null||isNaN(n)||!isFinite(n))?'-':(n*100).toFixed(1).replace('.',',')+'%';
+const fmtBrl=n=>(n==null||isNaN(n))?'-':'R$\u00a0'+n.toFixed(2).replace('.',',');
+const parseN=s=>{if(s===''||s==null)return null;const v=parseFloat(String(s).replace(',','.'));return isNaN(v)?null:v;};
+function wasteBadge(pct){
+  if(pct==null||isNaN(pct)||!isFinite(pct))return'';
+  const p=pct*100,color=p>15?'#ef4444':p>8?'#f97316':'#22c55e';
+  return`<span class="waste-badge" style="background:${color}18;color:${color};border:1px solid ${color}44">${fmtPct(pct)}</span>`;
+}
+function statCard(label,val,color){
+  return`<div class="stat-card" style="border:2px solid ${color}22"><div class="stat-label">${label}</div><div class="stat-value" style="color:${color}">${val}</div></div>`;
+}
+
+// ── NAV ───────────────────────────────────────────────────────────────────────
+function showView(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  document.querySelectorAll('.nav-tab')[{daily:0,monthly:1,history:2,settings:3}[id]].classList.add('active');
+  if(id==='monthly')renderMonthly();
+  if(id==='history')renderHistory();
+  if(id==='settings')renderPricesList();
+}
+
+// ── DAILY ─────────────────────────────────────────────────────────────────────
+function initDaily(){document.getElementById('daily-date').value=currentDate;renderCatTabs();renderDailyStats();renderTable();}
+function onDateChange(){currentDate=document.getElementById('daily-date').value;renderDailyStats();renderCatTabs();renderTable();}
+function selectCat(cat){currentCat=cat;document.getElementById('search-input').value='';renderCatTabs();renderTable();}
+
+function renderCatTabs(){
+  const data=loadDay(currentDate);
+  document.getElementById('cat-tabs').innerHTML=Object.keys(CATEGORIES).map(cat=>{
+    const c=CAT_COLORS[cat],active=cat===currentCat;
+    let b=0,d=0;
+    CATEGORIES[cat].forEach(item=>{const v=data[item]||{},br=parseN(v.bruto),lq=parseN(v.liquido);if(br!=null){b+=br;const dd=lq!=null?br-lq:br;d+=dd>0?dd:0;}});
+    const pct=b>0?d/b:null;
+    const pctSpan=b>0?`<span style="background:${pct>0.15?'#fef2f2':'#f0fdf4'};color:${pct>0.15?'#dc2626':'#16a34a'};border-radius:10px;padding:1px 6px;font-size:10px;font-weight:800">${fmtPct(pct)}</span>`:'';
+    return`<button class="cat-tab" onclick="selectCat('${cat}')" style="border-color:${active?c.border:'#e2e8f0'};background:${active?c.bg:'#fff'};color:${active?c.accent:'#64748b'};font-weight:${active?800:600};${active?'box-shadow:0 2px 8px '+c.border+'33':''}">${CAT_ICONS[cat]} ${cat} ${pctSpan}</button>`;
+  }).join('');
+}
+
+function renderDailyStats(){
+  const data=loadDay(currentDate);
+  let tB=0,tD=0,tC=0,regs=0;
+  Object.entries(data).forEach(([item,v])=>{
+    const b=parseN(v.bruto),l=parseN(v.liquido),price=PRICES[item]||0;
+    if(b!=null){const d=l!=null?b-l:b;tB+=b;if(d>0){tD+=d;tC+=d*price;}regs++;}
+  });
+  const pct=tB>0?tD/tB:null;
+  document.getElementById('daily-stats').innerHTML=
+    statCard('Registros',regs,'#6366f1')+statCard('Total Bruto',fmt(tB)+' kg','#0ea5e9')+
+    statCard('Desperdício',fmt(tD)+' kg','#f97316')+statCard('% Desperdício',fmtPct(pct),pct!=null&&pct>0.12?'#ef4444':'#22c55e')+
+    statCard('Custo Desp.',fmtBrl(tC),'#e11d48');
+}
+
+function renderTable(){
+  const data=loadDay(currentDate);
+  const search=(document.getElementById('search-input').value||'').toLowerCase();
+  const items=CATEGORIES[currentCat].filter(i=>!search||i.toLowerCase().includes(search));
+  const c=CAT_COLORS[currentCat];
+  let html=`<div class="tbl-head daily-grid" style="background:${c.bg};border-bottom-color:${c.border}44">
+    <div>Insumo</div><div style="text-align:center">Bruto (kg)</div><div style="text-align:center">Líquido (kg)</div><div style="text-align:center">Desperd.</div><div style="text-align:center">%</div>
+  </div>`;
+  if(!items.length)html+=`<div class="empty">Nenhum insumo encontrado</div>`;
+  items.forEach((item,idx)=>{
+    const v=data[item]||{},b=parseN(v.bruto),l=parseN(v.liquido);
+    const desp=b!=null?(l!=null?b-l:b):null,pct=b!=null&&b>0&&desp!=null?desp/b:null;
+    const hasData=b!=null,bg=hasData?c.bg+'80':(idx%2===0?'#fafafa':'#fff');
+    const safe=item.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+    html+=`<div class="tbl-row daily-grid" style="background:${bg}">
+      <div style="font-size:13px;font-weight:${hasData?700:500};color:${hasData?c.accent:'#475569'}">${item}</div>
+      <input type="number" step="0.01" min="0" placeholder="0,00" class="num-input${v.bruto?' filled':''}" style="border-color:${v.bruto?c.border:'#e2e8f0'}" value="${v.bruto||''}" oninput="handleInput('${safe}','bruto',this.value,this)" onfocus="this.select()"/>
+      <input type="number" step="0.01" min="0" placeholder="0,00" class="num-input${v.liquido?' filled':''}" style="border-color:${v.liquido?c.border:'#e2e8f0'}" value="${v.liquido||''}" oninput="handleInput('${safe}','liquido',this.value,this)" onfocus="this.select()"/>
+      <div class="cell-c" style="color:${desp!=null&&desp>0?'#f97316':'#94a3b8'}">${desp!=null?fmt(desp):'-'}</div>
+      <div style="text-align:center">${wasteBadge(pct)}</div>
+    </div>`;
+  });
+  document.getElementById('items-table').innerHTML=html;
+}
+
+function handleInput(item,field,val,el){
+  const data=loadDay(currentDate);
+  if(!data[item])data[item]={};
+  data[item][field]=val;saveDay(currentDate,data);
+  const row=el.closest('.tbl-row'),inputs=row.querySelectorAll('input');
+  const b=parseN(inputs[0].value),l=parseN(inputs[1].value);
+  const desp=b!=null?(l!=null?b-l:b):null,pct=b!=null&&b>0&&desp!=null?desp/b:null;
+  const c=CAT_COLORS[currentCat];
+  row.children[3].textContent=desp!=null?fmt(desp):'-';
+  row.children[3].style.color=desp!=null&&desp>0?'#f97316':'#94a3b8';
+  row.children[4].innerHTML=wasteBadge(pct);
+  el.style.borderColor=val?c.border:'#e2e8f0';el.classList.toggle('filled',!!val);
+  const ok=document.getElementById('save-ok');ok.classList.add('show');clearTimeout(saveTimer);saveTimer=setTimeout(()=>ok.classList.remove('show'),1200);
+  renderDailyStats();renderCatTabs();
+}
+
+// ── MONTHLY ───────────────────────────────────────────────────────────────────
+function initMonthly(){
+  const now=new Date();
+  const mSel=document.getElementById('month-sel'),ySel=document.getElementById('year-sel');
+  MONTHS.forEach((m,i)=>{const o=document.createElement('option');o.value=i;o.textContent=m;if(i===now.getMonth())o.selected=true;mSel.appendChild(o);});
+  [2024,2025,2026].forEach(y=>{const o=document.createElement('option');o.value=y;o.textContent=y;if(y===now.getFullYear())o.selected=true;ySel.appendChild(o);});
+}
+function setWasteMode(m){wasteMode=m;renderMonthly();}
+
+function renderMonthly(){
+  const month=+document.getElementById('month-sel').value,year=+document.getElementById('year-sel').value;
+  const monthData=loadMonth(year,month),dias=Object.keys(monthData).length;
+  const itemTotals={};
+  Object.values(monthData).forEach(dd=>{
+    Object.entries(dd).forEach(([item,v])=>{
+      const b=parseN(v.bruto),l=parseN(v.liquido);if(b==null)return;
+      const d=l!=null?b-l:b;
+      if(!itemTotals[item])itemTotals[item]={bruto:0,desp:0};
+      itemTotals[item].bruto+=b;itemTotals[item].desp+=d>0?d:0;
+    });
+  });
+  const catTotals={};let gB=0,gD=0,gC=0;
+  Object.keys(CATEGORIES).forEach(cat=>{
+    catTotals[cat]={bruto:0,desp:0,custo:0};
+    CATEGORIES[cat].forEach(item=>{const t=itemTotals[item];if(t){catTotals[cat].bruto+=t.bruto;catTotals[cat].desp+=t.desp;catTotals[cat].custo+=t.desp*(PRICES[item]||0);}});
+    gB+=catTotals[cat].bruto;gD+=catTotals[cat].desp;gC+=catTotals[cat].custo;
+  });
+  const gPct=gB>0?gD/gB:null;
+
+  const badge=document.getElementById('days-badge');
+  badge.textContent=`${dias} dias com registros`;badge.style.cssText='background:#6366f122;color:#6366f1;border:1px solid #6366f144;border-radius:20px;padding:3px 12px;font-size:11px;font-weight:700';
+
+  document.getElementById('monthly-stats').innerHTML=
+    statCard('Total Bruto',fmt(gB)+' kg','#0ea5e9')+statCard('Total Desperdício',fmt(gD)+' kg','#f97316')+
+    statCard('% Desperdício',fmtPct(gPct),gPct!=null&&gPct>0.12?'#ef4444':'#22c55e')+
+    statCard('Custo Desperdiçado',fmtBrl(gC),'#e11d48')+statCard('Dias Registrados',dias,'#8b5cf6');
+
+  let tHtml=`<div class="tbl-title" style="background:#f8fafc;border-bottom-color:#e2e8f0"><span style="font-size:16px">📊</span><span style="font-weight:800;font-size:14px;color:#1e293b">Consolidado por Setor</span></div>
+  <div class="cons-head"><div>Setor</div><div style="text-align:center">Bruto (kg)</div><div style="text-align:center">Desp. (kg)</div><div style="text-align:center">%</div><div style="text-align:center">Custo Desp.</div></div>`;
+  Object.keys(CATEGORIES).forEach(cat=>{
+    const t=catTotals[cat],pct=t.bruto>0?t.desp/t.bruto:null,c=CAT_COLORS[cat];
+    tHtml+=`<div class="cons-row" style="background:${t.bruto>0?c.bg+'60':'#fff'}">
+      <div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;color:${c.accent}">${CAT_ICONS[cat]} ${cat}</div>
+      <div style="text-align:center;font-size:13px;font-weight:600;color:#334155">${t.bruto>0?fmt(t.bruto)+' kg':'-'}</div>
+      <div style="text-align:center;font-size:13px;font-weight:600;color:${t.desp>0?'#f97316':'#94a3b8'}">${t.desp>0?fmt(t.desp)+' kg':'-'}</div>
+      <div style="text-align:center">${wasteBadge(pct)}</div>
+      <div style="text-align:center;font-size:13px;font-weight:700;color:${t.custo>0?'#e11d48':'#94a3b8'}">${t.custo>0?fmtBrl(t.custo):'-'}</div>
+    </div>`;
+  });
+  tHtml+=`<div class="cons-tot"><div style="font-weight:800;font-size:13px;color:#f1f5f9">🔢 TOTAL GERAL</div>
+    <div style="text-align:center;font-weight:800;font-size:13px;color:#94a3b8">${fmt(gB)} kg</div>
+    <div style="text-align:center;font-weight:800;font-size:13px;color:#fb923c">${fmt(gD)} kg</div>
+    <div style="text-align:center;font-weight:800;font-size:13px;color:${gPct!=null&&gPct>0.12?'#f87171':'#4ade80'}">${fmtPct(gPct)}</div>
+    <div style="text-align:center;font-weight:800;font-size:13px;color:#f87171">${fmtBrl(gC)}</div></div>`;
+  document.getElementById('monthly-table').innerHTML=tHtml;
+
+  const sortPct=wasteMode==='pct';
+  const top20=Object.entries(itemTotals)
+    .map(([item,t])=>({item,...t,pct:t.bruto>0?t.desp/t.bruto:0,custo:t.desp*(PRICES[item]||0)}))
+    .filter(x=>x.desp>0).sort((a,b)=>sortPct?b.pct-a.pct:b.custo-a.custo).slice(0,20);
+  if(!top20.length){document.getElementById('top-waste-table').innerHTML='';return;}
+  const maxVal=sortPct?top20[0].pct:top20[0].custo;
+  let wHtml=`<div class="tbl-title" style="background:#fff7ed;border-bottom-color:#fed7aa">
+    <span style="font-size:16px">⚠️</span><span style="font-weight:800;font-size:14px;color:#9a3412;flex:1">Top 20 — Maior Desperdício do Mês</span>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span style="font-size:11px;font-weight:700;color:#92400e">Ordenar:</span>
+      <button class="filter-btn${!sortPct?' active':''}" onclick="setWasteMode('custo')">💰 Custo</button>
+      <button class="filter-btn${sortPct?' active':''}" onclick="setWasteMode('pct')">📈 % Desp.</button>
+    </div>
+  </div>`;
+  top20.forEach((w,i)=>{
+    const barW=maxVal>0?((sortPct?w.pct:w.custo)/maxVal*100):0;
+    const medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':`${i+1}º`;
+    wHtml+=`<div class="top-row">
+      <div style="font-weight:800;font-size:13px;color:${i<3?'#f97316':'#94a3b8'};text-align:center">${medal}</div>
+      <div><div style="font-weight:700;font-size:13px;color:#1e293b">${w.item}</div><div class="bar-wrap"><div class="bar" style="width:${barW}%"></div></div></div>
+      <div style="text-align:center;font-size:12px;color:#64748b;font-weight:600">${fmt(w.desp)} kg</div>
+      <div style="text-align:center">${wasteBadge(w.pct)}</div>
+      <div style="text-align:right;font-weight:800;font-size:13px;color:#e11d48">${fmtBrl(w.custo)}</div>
+    </div>`;
+  });
+  document.getElementById('top-waste-table').innerHTML=wHtml;
+}
+
+// ── HISTORY ───────────────────────────────────────────────────────────────────
+function renderHistory(){
+  const allDays=[];
+  for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i);
+    if(k&&k.startsWith('vg_')&&!k.startsWith('vg_prices')){
+      const date=k.replace('vg_','');
+      if(/^\d{4}-\d{2}-\d{2}$/.test(date)){const dd=loadDay(date);if(Object.keys(dd).length)allDays.push(date);}
+    }
+  }
+  allDays.sort((a,b)=>b.localeCompare(a));
+  if(!allDays.length){document.getElementById('history-content').innerHTML='<div class="empty"><div style="font-size:48px">📅</div><div style="margin-top:12px">Nenhum registro ainda.</div></div>';return;}
+  let html=`<div style="font-size:13px;color:#64748b;margin-bottom:8px">${allDays.length} dias com registros</div>`;
+  allDays.forEach(date=>{
+    const data=loadDay(date),items=Object.entries(data).filter(([,v])=>parseN(v.bruto)!=null);
+    let tB=0,tD=0;
+    items.forEach(([item,v])=>{const b=parseN(v.bruto),l=parseN(v.liquido);if(b){tB+=b;const d=l!=null?b-l:b;tD+=d>0?d:0;}});
+    const pct=tB>0?tD/tB:null;
+    const [yr,mo,dy]=date.split('-');
+    let rows='';
+    items.forEach(([item,v])=>{
+      const b=parseN(v.bruto),l=parseN(v.liquido),d=b!=null?(l!=null?b-l:b):null,p=b!=null&&b>0&&d!=null?d/b:null;
+      rows+=`<div class="hist-row"><div style="color:#475569;font-weight:600">${item}</div><div style="text-align:center;color:#0ea5e9;font-weight:700">${fmt(b)} kg</div><div style="text-align:center;color:#94a3b8">${fmt(l)} kg</div><div style="text-align:center;color:${d!=null&&d>0?'#f97316':'#94a3b8'};font-weight:700">${fmt(d)} kg</div><div style="text-align:center">${wasteBadge(p)}</div></div>`;
+    });
+    html+=`<div class="hist-day">
+      <div class="hist-head" onclick="toggleDay('${date}')">
+        <span style="font-weight:700;font-size:14px;color:#1e293b;flex:1">📅 ${dy}/${mo}/${yr}</span>
+        <span style="font-size:12px;color:#64748b">${items.length} insumos · ${fmt(tB)} kg</span>
+        <span style="margin:0 8px">${wasteBadge(pct)}</span>
+        <span style="color:#94a3b8;font-size:12px" id="arrow-${date}">▼</span>
+      </div>
+      <div class="hist-detail" id="detail-${date}">${rows}</div>
+    </div>`;
+  });
+  document.getElementById('history-content').innerHTML=html;
+}
+function toggleDay(date){const el=document.getElementById('detail-'+date),ar=document.getElementById('arrow-'+date);ar.textContent=el.classList.toggle('open')?'▲':'▼';}
+
+// ── COST IMPORT ───────────────────────────────────────────────────────────────
+function loadCostFile(event){
+  const file=event.target.files[0];if(!file)return;
+  const ext=file.name.split('.').pop().toLowerCase();
+  const status=document.getElementById('cost-status');status.style.display='block';
+  const process=(rows)=>{
+    const prices={};let count=0;
+    // Detect header row (col A = PRODUTO, col D = VALOR UNITÁRIO)
+    let dataStart=1;
+    rows.forEach((row,i)=>{
+      const a=String(row[0]||'').trim().toUpperCase();
+      if(a==='PRODUTO')dataStart=i+1;
+    });
+    rows.slice(dataStart).forEach(row=>{
+      const name=String(row[0]||'').trim();
+      const price=parseFloat(String(row[3]||'').replace(',','.'));// col D = index 3
+      if(name&&!isNaN(price)&&price>0&&name!=='PRODUTO'){prices[name]=price;count++;}
+    });
+    if(count>0){persistPrices(prices,file.name);showCostOk(count);renderPricesList();}
+    else status.innerHTML=`<div style="background:#fee2e2;border:1px solid #fecaca;border-radius:10px;padding:14px;color:#dc2626;font-weight:700;font-size:13px">❌ Não encontrei dados. Verifique se a planilha tem colunas: PRODUTO · UNID · QUANTIDADE · VALOR UNITÁRIO</div>`;
+  };
+  if(ext==='csv'){
+    const reader=new FileReader();
+    reader.onload=e=>{process(e.target.result.split('\n').map(l=>l.split(/[,;]/).map(s=>s.trim().replace(/"/g,''))));};
+    reader.readAsText(file,'UTF-8');
+  } else {
+    const reader=new FileReader();
+    reader.onload=e=>{
+      try{
+        const wb=XLSX.read(e.target.result,{type:'array'});
+        // Process all relevant sheets
+        const prices={};let total=0;
+        wb.SheetNames.forEach(sn=>{
+          if(['Total','total'].includes(sn))return;
+          const ws=wb.Sheets[sn];
+          const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+          let dataStart=8;// default: data from row 8 (index 7)
+          rows.forEach((row,i)=>{const a=String(row[0]||'').toUpperCase().trim();if(a==='PRODUTO')dataStart=i+1;});
+          rows.slice(dataStart).forEach(row=>{
+            const name=String(row[0]||'').trim();
+            const price=parseFloat(String(row[3]||'').replace(',','.'));
+            if(name&&!isNaN(price)&&price>0&&name.length>2){prices[name]=price;total++;}
+          });
+        });
+        if(total>0){persistPrices(prices,file.name);showCostOk(total);renderPricesList();}
+        else process([]);
+      }catch(err){status.innerHTML=`<div style="background:#fee2e2;border:1px solid #fecaca;border-radius:10px;padding:14px;color:#dc2626;font-weight:700;font-size:13px">❌ Erro ao ler arquivo: ${err.message}</div>`;}
+    };
+    reader.readAsArrayBuffer(file);
+  }
+  event.target.value='';
+}
+function showCostOk(count){
+  document.getElementById('cost-status').innerHTML=`<div style="background:#dcfce7;border:1px solid #bbf7d0;border-radius:10px;padding:14px;display:flex;align-items:center;gap:10px">
+    <span style="font-size:20px">✅</span>
+    <div><div style="font-weight:800;color:#16a34a;font-size:14px">${count} preços importados com sucesso!</div>
+    <div style="font-size:12px;color:#166534">Atualizado em ${new Date().toLocaleString('pt-BR')} — todos os cálculos foram atualizados.</div></div>
+  </div>`;
+}
+function renderPricesList(){
+  document.getElementById('prices-meta').innerHTML=`Fonte: <strong>${pricesSource}</strong>${pricesDate?' · '+pricesDate:''} · <strong>${Object.keys(PRICES).length}</strong> produtos`;
+  const sorted=Object.entries(PRICES).filter(([,v])=>v>0).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR'));
+  let html=`<div style="display:grid;grid-template-columns:1fr 110px;padding:8px 14px;font-size:11px;font-weight:800;color:#94a3b8;letter-spacing:.5px;text-transform:uppercase;border-bottom:1px solid #e2e8f0"><div>Produto</div><div style="text-align:right">Valor Unit.</div></div>`;
+  sorted.forEach(([item,price],i)=>{
+    html+=`<div style="display:grid;grid-template-columns:1fr 110px;padding:7px 14px;font-size:13px;border-bottom:1px solid #f8fafc;background:${i%2===0?'#fafafa':'#fff'}"><div style="color:#475569">${item}</div><div style="text-align:right;font-weight:700;color:#1e293b">${fmtBrl(price)}</div></div>`;
+  });
+  document.getElementById('prices-list').innerHTML=html;
+}
+
+// ── AI MODAL ──────────────────────────────────────────────────────────────────
+function openAI(){
+  const sel=document.getElementById('ai-cat');
+  sel.innerHTML=Object.keys(CATEGORIES).map(c=>`<option value="${c}">${CAT_ICONS[c]} ${c}</option>`).join('');
+  sel.value=currentCat;
+  document.getElementById('ai-date').value=currentDate;
+  document.getElementById('ai-modal').style.display='flex';
+  document.getElementById('ai-result-area').innerHTML='';
+  document.getElementById('ai-confirm-btn').style.display='none';
+  document.getElementById('ai-analyze-btn').disabled=true;
+  document.getElementById('ai-prog').classList.remove('show');
+  aiImageBase64=null;aiEditableItems=[];
+  const img=document.getElementById('ai-preview');img.style.display='none';img.src='';
+}
+function closeAI(){document.getElementById('ai-modal').style.display='none';}
+
+function previewAI(event){
+  const file=event.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    aiImageBase64=e.target.result.split(',')[1];
+    const img=document.getElementById('ai-preview');img.src=e.target.result;img.style.display='block';
+    document.getElementById('ai-analyze-btn').disabled=false;
+    document.getElementById('ai-result-area').innerHTML='';
+    document.getElementById('ai-confirm-btn').style.display='none';
+  };
+  reader.readAsDataURL(file);
+}
+function handleDrop(event){
+  event.preventDefault();document.getElementById('ai-drop').classList.remove('drag');
+  const file=event.dataTransfer.files[0];if(!file||!file.type.startsWith('image/'))return;
+  const dt=new DataTransfer();dt.items.add(file);
+  document.getElementById('ai-file').files=dt.files;previewAI({target:{files:dt.files}});
+}
+
+async function analyzeImage(){
+  if(!aiImageBase64)return;
+  const catSel=document.getElementById('ai-cat').value;
+  const catItems=CATEGORIES[catSel];
+  document.getElementById('ai-prog').classList.add('show');
+  document.getElementById('ai-analyze-btn').disabled=true;
+  document.getElementById('ai-result-area').innerHTML='';
+  document.getElementById('ai-confirm-btn').style.display='none';
+
+  const prompt=`Você é assistente de controle de produção de cozinha. Analise esta imagem de uma ficha/registro de produção.
+Identifique APENAS os insumos desta lista que aparecem NA IMAGEM com valores de peso em kg claramente visíveis:
+${catItems.join(', ')}.
+Retorne SOMENTE um JSON array sem texto adicional:
+[{"item":"nome exato da lista","bruto":número_ou_null,"liquido":número_ou_null}]
+Se não houver dados claros, retorne [].`;
+
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:[
+        {type:'image',source:{type:'base64',media_type:'image/jpeg',data:aiImageBase64}},
+        {type:'text',text:prompt}
+      ]}]})
+    });
+    const data=await resp.json();
+    document.getElementById('ai-prog').classList.remove('show');
+    const text=data.content?.find(c=>c.type==='text')?.text||'';
+    let parsed=[];
+    try{parsed=JSON.parse(text.replace(/```json|```/g,'').trim());}catch{}
+    aiEditableItems=parsed.filter(p=>catItems.includes(p.item)&&p.bruto!=null&&p.bruto>0);
+
+    if(!aiEditableItems.length){
+      document.getElementById('ai-result-area').innerHTML=`<div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:14px;color:#9a3412;font-size:13px;margin-top:12px">⚠️ Nenhum insumo de <strong>${catSel}</strong> identificado com valores claros. Tente outra foto ou selecione outra área.</div>`;
+      document.getElementById('ai-analyze-btn').disabled=false;return;
+    }
+
+    // Render EDITABLE table — user can correct values before confirming
+    let tableHtml=`
+      <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:14px;margin-top:14px">
+        <div style="font-size:12px;font-weight:800;color:#16a34a;margin-bottom:4px">✅ ${aiEditableItems.length} insumo(s) identificado(s)</div>
+        <div style="font-size:11px;color:#166534;margin-bottom:10px">Revise e corrija os valores se necessário antes de confirmar:</div>
+        <table class="ai-tbl">
+          <thead><tr><th>Insumo</th><th style="text-align:center">Bruto (kg)</th><th style="text-align:center">Líquido (kg)</th><th style="text-align:center">Desperdício</th></tr></thead>
+          <tbody id="ai-tbl-body">`;
+    aiEditableItems.forEach((p,i)=>{
+      const desp=p.bruto!=null&&p.liquido!=null?p.bruto-p.liquido:null;
+      tableHtml+=`<tr>
+        <td style="font-weight:600">${p.item}</td>
+        <td style="text-align:center"><input type="number" step="0.01" min="0" id="ai-b-${i}" value="${p.bruto!=null?p.bruto:''}" oninput="updateAIRow(${i})" placeholder="0,00"/></td>
+        <td style="text-align:center"><input type="number" step="0.01" min="0" id="ai-l-${i}" value="${p.liquido!=null?p.liquido:''}" oninput="updateAIRow(${i})" placeholder="0,00"/></td>
+        <td style="text-align:center;font-weight:700;color:#f97316" id="ai-d-${i}">${desp!=null&&desp>0?fmt(desp)+' kg':'-'}</td>
+      </tr>`;
+    });
+    tableHtml+=`</tbody></table></div>`;
+    document.getElementById('ai-result-area').innerHTML=tableHtml;
+    document.getElementById('ai-confirm-btn').style.display='inline-flex';
+    document.getElementById('ai-analyze-btn').disabled=false;
+  }catch(err){
+    document.getElementById('ai-prog').classList.remove('show');
+    document.getElementById('ai-result-area').innerHTML=`<div style="background:#fee2e2;border:1px solid #fecaca;border-radius:10px;padding:14px;color:#dc2626;font-size:13px;margin-top:12px">❌ Erro de conexão. Verifique sua internet e tente novamente.</div>`;
+    document.getElementById('ai-analyze-btn').disabled=false;
+  }
+}
+
+function updateAIRow(i){
+  const b=parseN(document.getElementById('ai-b-'+i)?.value);
+  const l=parseN(document.getElementById('ai-l-'+i)?.value);
+  const desp=b!=null&&l!=null?b-l:null;
+  const cell=document.getElementById('ai-d-'+i);
+  if(cell)cell.textContent=desp!=null&&desp>0?fmt(desp)+' kg':'-';
+  // sync back to array
+  if(aiEditableItems[i]){
+    aiEditableItems[i].bruto=b;aiEditableItems[i].liquido=l;
+  }
+}
+
+function confirmAI(){
+  const targetDate=document.getElementById('ai-date').value;
+  const data=loadDay(targetDate);
+  let count=0;
+  aiEditableItems.forEach((p,i)=>{
+    // read final values from inputs (user may have edited)
+    const b=parseN(document.getElementById('ai-b-'+i)?.value);
+    const l=parseN(document.getElementById('ai-l-'+i)?.value);
+    if(b!=null){
+      if(!data[p.item])data[p.item]={};
+      data[p.item].bruto=String(b);
+      if(l!=null)data[p.item].liquido=String(l);
+      count++;
+    }
+  });
+  saveDay(targetDate,data);
+  closeAI();
+  if(targetDate===currentDate){renderTable();renderDailyStats();renderCatTabs();}
+  alert(`✅ ${count} insumo(s) lançado(s) para ${targetDate.split('-').reverse().join('/')}!`);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+loadSavedPrices();
+initDaily();
+initMonthly();
+</script>
+</body>
+</html>
